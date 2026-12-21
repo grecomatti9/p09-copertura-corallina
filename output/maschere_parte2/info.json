@@ -1,0 +1,10 @@
+{
+  "n_maschere": 150,
+  "soglia": 0.75,
+  "valori": {
+    "corallo": 255,
+    "altro": 0
+  },
+  "loss": "CE pesata",
+  "stima": "soglia \u03c4*"
+}
