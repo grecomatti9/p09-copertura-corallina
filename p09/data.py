@@ -84,6 +84,16 @@ def scegli_campioni(meta, target=TARGET):
     return scelti
 
 
+def siti_condivisi(meta):
+    """Siti presenti in più split ufficiali, con le immagini in ciascuno: da riportare
+    come limite. Es.: {"site30": {"train": 55, "validation": 134}}."""
+    conta = {}
+    for m in meta:
+        conta.setdefault(m["site"], {}).setdefault(m["official_split"], 0)
+        conta[m["site"]][m["official_split"]] += 1
+    return {s: c for s, c in sorted(conta.items()) if len(c) > 1}
+
+
 def _quote_uguali(disponibili, totale):
     """Divide `totale` fra i siti in parti il più possibile uguali, senza superare
     le immagini disponibili di ciascun sito. Es.: {a: 2, b: 10, c: 10}, 12 -> {a: 2, b: 5, c: 5}."""
@@ -191,7 +201,9 @@ def prepara_dati(root="data", img_size=512, target=TARGET):
     tr = man[man["split"] == "train"]
     coral, roi = int(tr["coral_pixels"].sum()), int(tr["roi_pixels"].sum())
     stats = {"calcolato_su": "train", "img_size": img_size, "revisione": ds["revision"],
-             "pixel_corallo": coral, "pixel_altro": roi - coral, "freq_corallo": coral / roi}
+             "pixel_corallo": coral, "pixel_altro": roi - coral, "freq_corallo": coral / roi,
+             # limite: ogni sito condiviso resta solo nello split dove ha più immagini
+             "siti_condivisi_fra_split_ufficiali": siti_condivisi(meta)}
     with open(os.path.join(root, "stats.json"), "w") as f:
         json.dump(stats, f, indent=2)
     split = {sp: man.loc[man["split"] == sp, "sample_id"].tolist() for sp in ["train", "val", "test"]}
@@ -276,3 +288,30 @@ def coral_weight(root="data"):
     with open(os.path.join(root, "stats.json")) as f:
         s = json.load(f)
     return s["pixel_altro"] / s["pixel_corallo"]
+
+
+def salva_overlay(root="data", out="results/overlay_controllo.png", n=30, seed=0):
+    """Controllo visivo della maschera: n immagini di train e validation (mai test),
+    scelte a caso con seme fisso; corallo in rosso, fuori area di valutazione in grigio.
+    Salva una griglia PNG e restituisce gli id mostrati."""
+    import matplotlib.pyplot as plt
+    from .viz import overlay
+
+    man = pd.read_csv(os.path.join(root, "manifest.csv"))
+    scelti = man[man["split"] != "test"].sample(n=n, random_state=seed)
+    fig, axes = plt.subplots((n + 4) // 5, 5, figsize=(20, 2.2 * ((n + 4) // 5)))
+    for ax, (_, r) in zip(axes.flat, scelti.iterrows()):
+        sid = r["sample_id"]
+        img = np.asarray(Image.open(os.path.join(root, "images", f"{sid}.png")).convert("RGB")) / 255
+        mask = np.asarray(Image.open(os.path.join(root, "masks", f"{sid}.png")))
+        cop = f"{100 * r['coral_pixels'] / r['roi_pixels']:.1f}%" if r["roi_pixels"] else "ROI vuota"
+        ax.imshow(overlay(img, mask))
+        ax.text(4, 4, f"{r['split']} · {r['group_id']} · {cop}", fontsize=9, va="top",
+                color="white", bbox={"facecolor": "black", "alpha": 0.6, "linewidth": 0})
+    for ax in axes.flat:
+        ax.axis("off")
+    fig.subplots_adjust(left=0.01, right=0.99, bottom=0.01, top=0.99, wspace=0.03, hspace=0.05)
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    fig.savefig(out, dpi=80)
+    plt.close(fig)
+    return scelti["sample_id"].tolist()

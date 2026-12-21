@@ -1,8 +1,9 @@
 """Metriche ufficiali e stime della copertura — parte di Alessandro.
 
-- IoU del corallo dalla matrice di confusione accumulata sul test
+- IoU e F1 del corallo dalla matrice di confusione accumulata
 - copertura per immagine: 100 * |corallo ∩ V| / |V|, con V = area di valutazione
-- MAE della copertura in punti percentuali
+- MAE e bias della copertura in punti percentuali; media delle percentuali e rapporto
+  globale dei pixel; le stesse misure per sito
 - estensione 2: soglia di validation e copertura morbida dopo temperature scaling
 
 Le immagini con area di valutazione vuota (ROI vuota) non hanno copertura: sono escluse
@@ -34,12 +35,20 @@ def coverage_mae(cov_pred, cov_gt):
     return float(np.mean(np.abs(np.asarray(cov_pred) - np.asarray(cov_gt))))
 
 
+def f1_from_cm(cm):
+    """F1 (= Dice) del corallo: 2 TP / (2 TP + FP + FN). Righe = GT, colonne = predizione."""
+    tp, fp, fn = int(cm[CORAL][CORAL]), int(cm[1 - CORAL][CORAL]), int(cm[CORAL][1 - CORAL])
+    return 2 * tp / (2 * tp + fp + fn) if (tp + fp + fn) else float("nan")
+
+
 @torch.no_grad()
 def evaluate_coverage(model, loader, threshold=0.5, temperature=1.0, soft=False, transform=None):
     """Per ogni immagine: copertura annotata e stimata; più la IoU globale.
     `transform` (facoltativo) si applica agli input normalizzati, per le degradazioni.
     Restituisce un DataFrame con colonne cop_gt, cop_pred (una riga per immagine)
-    e la IoU del corallo.
+    e la IoU del corallo. La tabella ha anche id, sito e i conteggi dei pixel
+    (px_validi, px_corallo_gt, px_corallo_pred), e negli attrs roi_vuote, f1 e la
+    matrice di confusione cm.
 
     p = softmax(s / T) del corallo per pixel; predizione binaria = p >= threshold.
     soft=False: cop_pred = % di pixel validi predetti corallo.
@@ -63,16 +72,45 @@ def evaluate_coverage(model, loader, threshold=0.5, temperature=1.0, soft=False,
             valid = y[i] != IGNORE
             gt_v, pred_v = y[i][valid], pred[i][valid]
             cm += torch.bincount(gt_v * 2 + pred_v, minlength=4).view(2, 2)
-            if valid.sum() == 0:
+            n = int(valid.sum())
+            if n == 0:
                 vuote += 1
             else:
-                stima = p[i][valid].mean() if soft else pred_v.float().mean()
+                # pixel stimati corallo: contati sopra soglia, oppure somma delle probabilità
+                stimati = float(p[i][valid].sum()) if soft else int(pred_v.sum())
                 righe.append({"id": ids[k], "sito": sites[k],
-                              "cop_gt": coverage(y[i]), "cop_pred": 100.0 * float(stima)})
+                              "cop_gt": coverage(y[i]), "cop_pred": 100.0 * stimati / n,
+                              "px_validi": n, "px_corallo_gt": int((gt_v == CORAL).sum()),
+                              "px_corallo_pred": stimati})
             k += 1
     tabella = pd.DataFrame(righe)
-    tabella.attrs["roi_vuote"] = vuote
+    tabella.attrs.update({"roi_vuote": vuote, "f1": f1_from_cm(cm), "cm": cm.tolist()})
     return tabella, iou_from_cm(cm)
+
+
+def riassunto(tabella):
+    """Misure della copertura su un insieme di immagini (una tabella di evaluate_coverage).
+
+    errore = cop_pred - cop_gt per immagine, in punti percentuali:
+      MAE  = media di |errore|           (quanto si sbaglia)
+      bias = media di errore, con segno  (> 0: sovrastima, < 0: sottostima)
+    Due modi di riassumere la copertura dell'insieme:
+      media delle percentuali = media di cop sulle immagini (ogni immagine pesa uguale)
+      rapporto globale        = pixel corallo totali / pixel validi totali
+    """
+    err = tabella["cop_pred"] - tabella["cop_gt"]
+    validi = tabella["px_validi"].sum()
+    return {"immagini": len(tabella), "roi_vuote": tabella.attrs.get("roi_vuote", 0),
+            "MAE [pp]": err.abs().mean(), "bias [pp]": err.mean(),
+            "media % GT": tabella["cop_gt"].mean(), "media % stimata": tabella["cop_pred"].mean(),
+            "globale % GT": 100 * tabella["px_corallo_gt"].sum() / validi,
+            "globale % stimata": 100 * tabella["px_corallo_pred"].sum() / validi}
+
+
+def per_sito(tabella):
+    """riassunto() per ogni sito: una riga per sito (le ROI vuote restano nel totale)."""
+    righe = {sito: riassunto(g) for sito, g in tabella.groupby("sito", dropna=False)}
+    return pd.DataFrame(righe).T.drop(columns="roi_vuote")
 
 
 def best_threshold(model, loader, grid=np.linspace(0.05, 0.95, 19)):

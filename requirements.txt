@@ -8,7 +8,4 @@ Pillow==13.0.0
 matplotlib==3.10.0
 pyarrow==23.0.1
 huggingface_hub==1.33.0
-# DA FISSARE: versione non ancora registrata su Colab; leggerla con
-#   import pandas; print(pandas.__version__)
-# e sostituire la riga sotto con pandas==<versione>.
-pandas
+pandas==2.2.3

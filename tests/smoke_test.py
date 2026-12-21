@@ -9,6 +9,7 @@ a zero, c'è un errore nel ciclo."""
 import argparse, math, tempfile
 
 import numpy as np
+import pandas as pd
 import torch
 from torch.utils.data import DataLoader, Dataset
 
@@ -16,7 +17,8 @@ from p09.config import BASE_CFG, IGNORE, device, set_seed
 from p09.data import _quote_uguali, scegli_campioni
 from p09.engine import evaluate, load_checkpoint, train
 from p09.losses import SegLoss
-from p09.metrics import best_threshold, coverage, coverage_mae, evaluate_coverage, fit_temperature
+from p09.metrics import (best_threshold, coverage, coverage_mae, evaluate_coverage, f1_from_cm,
+                         fit_temperature, per_sito, riassunto)
 from p09.model import build_model
 from p09.robustness import DEGRADATIONS, paired_table
 
@@ -78,6 +80,7 @@ def main():
         tau, T = best_threshold(m2, va, grid=np.array([0.3, 0.5, 0.7])), fit_temperature(m2, va)
         soft, _ = evaluate_coverage(m2, va, soft=True, temperature=T)
         assert tau in (0.3, 0.5, 0.7) and T > 0 and soft["cop_pred"].between(0, 100).all()
+        assert 0 <= tab.attrs["f1"] <= 1 and riassunto(tab)["immagini"] == 8
     print("3. training, checkpoint e ricarica OK; copertura, soglia e temperatura OK")
 
     set_seed()
@@ -119,6 +122,13 @@ def main():
     assert math.isnan(coverage(torch.full((2, 2), IGNORE)))  # ROI vuota
     assert coverage_mae([coverage(m)], [coverage(m)]) == 0  # maschera confrontata con se stessa
     assert coverage_mae([10, 50], [20, 45]) == 7.5
+    assert abs(f1_from_cm([[4, 2], [1, 3]]) - 6 / 9) < 1e-9  # TN 4, FP 2, FN 1, TP 3
+    # foto A: 100 px validi, 50 corallo (stimati 60); foto B: 900 px, 90 corallo (stimati 90)
+    tab = pd.DataFrame({"sito": ["a", "b"], "cop_gt": [50.0, 10.0], "cop_pred": [60.0, 10.0],
+                        "px_validi": [100, 900], "px_corallo_gt": [50, 90], "px_corallo_pred": [60, 90]})
+    r = riassunto(tab)
+    assert (r["MAE [pp]"], r["bias [pp]"], r["media % GT"], r["globale % GT"]) == (5, 5, 30, 14)
+    assert abs(r["globale % stimata"] - 15) < 1e-9 and len(per_sito(tab)) == 2
     # Split: quote uguali e nessun sito in due split
     assert _quote_uguali({"a": 2, "b": 10, "c": 10}, 12) == {"a": 2, "b": 5, "c": 5}
     meta = [{"stem": f"{s}_{i:03d}", "site": s, "official_split": sp}
