@@ -1,5 +1,14 @@
-torch>=2.3
-torchvision>=0.18
-numpy
+# Versioni esatte dell'ambiente Colab registrate il 2026-12-18 (Python 3.13.18).
+# Su Colab torch e torchvision sono già installati in queste versioni:
+# "==" ignora il suffisso +cpu / +cu..., quindi pip non li reinstalla.
+torch==2.14.1
+torchvision==0.29.1
+numpy==2.4.6
+Pillow==13.0.0
+matplotlib==3.10.0
+pyarrow==23.0.1
+huggingface_hub==1.33.0
+# DA FISSARE: versione non ancora registrata su Colab; leggerla con
+#   import pandas; print(pandas.__version__)
+# e sostituire la riga sotto con pandas==<versione>.
 pandas
-matplotlib
