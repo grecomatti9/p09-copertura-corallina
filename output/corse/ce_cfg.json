@@ -1,0 +1,15 @@
+{
+  "img_size": 512,
+  "num_classes": 2,
+  "freeze_backbone": true,
+  "ignore_index": 255,
+  "batch_size": 8,
+  "epochs": 30,
+  "lr": 0.001,
+  "weight_decay": 0.0001,
+  "loss": "ce",
+  "coral_weight": null,
+  "dice_lambda": 1.0,
+  "amp": true,
+  "seed": 20261216
+}

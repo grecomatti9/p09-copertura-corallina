@@ -1,0 +1,20 @@
+{
+  "status": "PRONTO_PER_LO_SVILUPPO",
+  "sha256_enabled": false,
+  "issues": [],
+  "statistics": {
+    "rows": 530,
+    "existing_sample_files": 530,
+    "groups": 41,
+    "split_counts": {
+      "train": 300,
+      "val": 80,
+      "test": 150
+    }
+  },
+  "limitations": [
+    "I controlli non validano classi, calibrazione, etichette o licenze.",
+    "SHA256 identifica solo file identici byte per byte, non quasi duplicati.",
+    "La correttezza dei group_id richiede conoscenza del dataset."
+  ]
+}

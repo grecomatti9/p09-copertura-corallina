@@ -1,0 +1,14 @@
+{
+  "calcolato_su": "train",
+  "img_size": 512,
+  "revisione": "8a4567b2fbec14882e09aebff63a7a1ca5e24dca",
+  "pixel_corallo": 8447072,
+  "pixel_altro": 13956209,
+  "freq_corallo": 0.37704620140237494,
+  "siti_condivisi_fra_split_ufficiali": {
+    "site30": {
+      "train": 55,
+      "validation": 134
+    }
+  }
+}
