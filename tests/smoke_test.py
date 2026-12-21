@@ -4,15 +4,19 @@
     python -m tests.smoke_test --no-pretrained --size 128
 
 Verifica: forma dell'output, tre loss, training + checkpoint, overfit su un batch,
-backbone congelato, degradazioni. Se l'overfit non scende quasi a zero, c'è un errore nel ciclo."""
-import argparse, tempfile
+backbone congelato, degradazioni, metriche della copertura. Se l'overfit non scende quasi
+a zero, c'è un errore nel ciclo."""
+import argparse, math, tempfile
 
+import numpy as np
 import torch
 from torch.utils.data import DataLoader, Dataset
 
 from p09.config import BASE_CFG, IGNORE, device, set_seed
+from p09.data import _quote_uguali, scegli_campioni
 from p09.engine import evaluate, load_checkpoint, train
 from p09.losses import SegLoss
+from p09.metrics import best_threshold, coverage, coverage_mae, evaluate_coverage, fit_temperature
 from p09.model import build_model
 from p09.robustness import DEGRADATIONS, paired_table
 
@@ -67,8 +71,14 @@ def main():
     with tempfile.TemporaryDirectory() as d:
         train(cfg, tr, va, "smoke", out_dir=d, pretrained=pre, verbose=False)
         m2, ck = load_checkpoint(f"{d}/checkpoints/smoke_best.pt", dev)
-        evaluate(m2, va, SegLoss("ce").to(dev))
-    print("3. training, checkpoint e ricarica OK")
+        _, iou_engine, _ = evaluate(m2, va, SegLoss("ce").to(dev))
+        tab, iou = evaluate_coverage(m2, va)
+        assert len(tab) == 8 and tab.attrs["roi_vuote"] == 0
+        assert abs(iou - iou_engine) < 1e-9, "IoU diversa da quella di engine.evaluate"
+        tau, T = best_threshold(m2, va, grid=np.array([0.3, 0.5, 0.7])), fit_temperature(m2, va)
+        soft, _ = evaluate_coverage(m2, va, soft=True, temperature=T)
+        assert tau in (0.3, 0.5, 0.7) and T > 0 and soft["cop_pred"].between(0, 100).all()
+    print("3. training, checkpoint e ricarica OK; copertura, soglia e temperatura OK")
 
     set_seed()
     m = build_model(2, pretrained=pre).to(dev).train()
@@ -102,6 +112,22 @@ def main():
         assert y.shape == x.shape and 0 <= y.min() and y.max() <= 1
     assert paired_table([1, 1, 0], [1, 0, 1])["regressioni"] == 1
     print("6. degradazioni e confronto appaiato OK")
+
+    # Metriche su casi fatti a mano
+    m = torch.tensor([[1, 0], [IGNORE, 1]])
+    assert abs(coverage(m) - 100 * 2 / 3) < 1e-9          # 2 corallo su 3 pixel validi
+    assert math.isnan(coverage(torch.full((2, 2), IGNORE)))  # ROI vuota
+    assert coverage_mae([coverage(m)], [coverage(m)]) == 0  # maschera confrontata con se stessa
+    assert coverage_mae([10, 50], [20, 45]) == 7.5
+    # Split: quote uguali e nessun sito in due split
+    assert _quote_uguali({"a": 2, "b": 10, "c": 10}, 12) == {"a": 2, "b": 5, "c": 5}
+    meta = [{"stem": f"{s}_{i:03d}", "site": s, "official_split": sp}
+            for s, sp, n in [("s1", "train", 9), ("s2", "train", 3), ("s3", "validation", 5),
+                             ("s2", "validation", 1), ("s4", "test", 4)] for i in range(n)]
+    sc = scegli_campioni(meta, {"train": 6, "validation": 4, "test": 2})
+    siti = {sp: {m["site"] for m in sc if m["official_split"] == sp} for sp in ["train", "validation", "test"]}
+    assert siti == {"train": {"s1", "s2"}, "validation": {"s3"}, "test": {"s4"}}, siti
+    print("7. copertura, MAE e scelta dello split OK")
 
 
 if __name__ == "__main__":
