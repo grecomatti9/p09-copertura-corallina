@@ -31,10 +31,13 @@ usate in ogni esecuzione sono registrate in `results/env.json`.
 Basta eseguire il notebook con `RUN_TRAINING = False` (cella C13, valore predefinito). Con
 `RIPRISTINA_RISULTATI = True` (cella C04, valore predefinito) il notebook recupera da solo, se mancano
 su Drive, i risultati già calcolati: copia log e configurazioni delle 5 corse da `output/corse/` e
-scarica i pesi (`*_best.pt`, checkpoint scelto sulla validation) dalla
-[cartella Google Drive pubblica](https://drive.google.com/drive/folders/1EKLcnLHhGx-gUb0xd76--9et7qnGEw1Y?usp=sharing). Poi non riaddestra e ricalcola tutte le metriche di validation e
-di test, le figure e le maschere. C06 riscarica i dati dalla revisione fissata del dataset. I pesi non
-sono nel repository perché superano il limite di dimensione dei file caricabili su GitHub dal browser.
+copia in `checkpoints/` i pesi (`*_best.pt`, checkpoint scelto sulla validation) da `output/pesi/`.
+I pesi ufficiali stanno in `output/pesi/` e il codice non li scrive mai: un nuovo addestramento salva solo
+in `checkpoints/`, ignorata da git, così non può sovrascrivere per errore quelli documentati.
+La [cartella Google Drive pubblica](https://drive.google.com/drive/folders/1EKLcnLHhGx-gUb0xd76--9et7qnGEw1Y?usp=sharing)
+con gli stessi pesi è solo una riserva, usata se nel repository ne manca qualcuno. Poi non riaddestra e
+ricalcola tutte le metriche di validation e di test, le figure e le maschere. C06 riscarica i dati dalla
+revisione fissata del dataset.
 
 ## Struttura
 
@@ -52,7 +55,7 @@ notebooks/
   P09_progetto.ipynb   il notebook completo del progetto
 tests/
   smoke_test.py    controllo del codice su dati sintetici
-output/            risultati esportati dalla cella C33 (vedi «Consegna»)
+output/            risultati esportati dalla cella C33 (vedi «Consegna») e pesi ufficiali in output/pesi/
 mappa_coralscapes_v2.json      mappa delle classi fornita dal corso (non modificata)
 applica_mappa_coralscapes.py   script di remap fornito dal corso (non modificato)
 requirements.txt               versioni dell'ambiente Colab usato
@@ -73,7 +76,18 @@ La cella C33 crea `results/consegna_P09.zip` con:
 
 Lo stesso contenuto, scompattato, è nella cartella `output/` del repository.
 
-**Pesi** delle 5 corse (`*_best.pt` = checkpoint scelto sulla validation): [cartella Google Drive](https://drive.google.com/drive/folders/1EKLcnLHhGx-gUb0xd76--9et7qnGEw1Y?usp=sharing); il notebook li scarica da solo (cella C04).
+**Pesi** delle 5 corse (`*_best.pt` = checkpoint scelto sulla validation): in `output/pesi/`, copiati
+da soli in `checkpoints/` dalla cella C04; copia di riserva nella
+[cartella Google Drive](https://drive.google.com/drive/folders/1EKLcnLHhGx-gUb0xd76--9et7qnGEw1Y?usp=sharing).
+SHA-256, per verificare di usare i pesi documentati (`sha256sum output/pesi/*_best.pt`):
+
+| File | SHA-256 |
+|---|---|
+| `ce_best.pt` | `613e9f75c9c6978873b9ae21e32a4c4e59862fb0a91c81c1e32e6d6bd1594583` |
+| `ce_dice_l0.5_best.pt` | `5080460dc84ae2fa416f0af7820e58de9ca240b0deaa23ea07ab4d18674869b7` |
+| `ce_dice_l1.0_best.pt` | `920781f7885957ce213f1e66a4b663999d8fe51c016926ee6af7144b56c462b0` |
+| `wce_w1.65_best.pt` | `9f40b129ca05d7de4c33039bc2650efbd8a159dea72b7c0eb94151a0aa669276` |
+| `wce_w3.3_best.pt` | `0af99e586ee83f2268184b37c1fd6bb271fe691265120f18dbcb99088fde240a` |
 
 ## Dati, riferimenti e licenze
 
