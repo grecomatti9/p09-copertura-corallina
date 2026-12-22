@@ -1,0 +1,21 @@
+{
+  "course": "Computer Vision",
+  "seed": 42,
+  "python": "3.13.18",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "versions": {
+    "numpy": "2.4.6",
+    "Pillow": "13.0.0",
+    "torch": "2.14.1+cpu",
+    "torchvision": "0.29.1+cpu"
+  },
+  "device_requested": "cpu",
+  "device_selected": "cpu",
+  "cuda_available": false,
+  "torch_note": null,
+  "colab_runtime_detected": true,
+  "timestamp_utc": "2026-12-21T12:11:30.339092+00:00",
+  "import_status": {
+    "status": "NON_RICHIESTO"
+  }
+}
