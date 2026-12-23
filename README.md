@@ -99,39 +99,40 @@ due rapporti, ora in `output/controlli/`:
 - `audit.json`: esito del controllo;
 - `run_context.json`: ambiente dell'esecuzione (Colab, runtime CPU, Python 3.13.18, 21 dicembre 2026).
 
-**Procedura seguita** (una sola esecuzione, in Colab, senza Google Drive). Le celle del corso sono
-rimaste invariate tranne C02; le celle aggiunte sono indicate come tali.
+**Quando si esegue.** Dopo la cella **C06** del notebook del progetto e prima di **C13** (primo
+addestramento). C04 collega `data/` a `MyDrive/P09/data/`; C06 (`make_loaders`) vi scrive immagini,
+maschere, `manifest.csv`, `split.json` e `stats.json`. Da quel momento i dati sono completi su Drive e
+non cambiano più; C07–C08 producono solo figure di controllo. Un sito condiviso fra split
+invaliderebbe tutte le misure successive: per questo il controllo precede ogni training.
 
-1. *Cella aggiunta, in testa*: ZIP del repository caricato nel runtime ed estratto in
-   `/content/p09-copertura-corallina`. C03 (importazione di uno ZIP di dati) è rimasta disattivata,
-   perché i dati sono stati generati nel runtime al passo 3.
-2. *C02, modificata* (è la cella «da modificare» del notebook): `USE_DRIVE = False`;
-   `PROJECT_DIR = /content/p09-copertura-corallina`; `MANIFEST_PATH = PROJECT_DIR / "data/manifest.csv"`,
-   cioè il manifest prodotto da `p09/data.py`, i cui percorsi (`data/images/…`, `data/masks/…`) sono
-   relativi a `PROJECT_DIR`; `CHECK_SHA256 = False`, valore predefinito.
-3. *Cella aggiunta*: installazione di `pyarrow==23.0.1` e `huggingface_hub==1.33.0`, poi
-   `make_loaders(BASE_CFG)`, che scarica le 530 immagini dalla revisione fissata, applica la mappa e
-   scrive `data/` (immagini, maschere, `manifest.csv`, `split.json`, `stats.json`).
-4. *Due celle aggiunte*: classi native dei siti con copertura 0% e controllo dei 30 overlay
-   (risultati nella data card).
-5. *C04–C05 del corso, invariate*: audit del manifest. *C06, invariata*: salva `outputs/audit.json` e
-   `outputs/run_context.json`.
-6. *Cella aggiunta, in fondo*: ZIP con manifest, split, statistiche, overlay e i due rapporti,
-   scaricato; i due rapporti sono stati copiati in `output/controlli/`.
+**Procedura seguita** (in Colab, con Google Drive), in un secondo notebook aperto accanto a quello del
+progetto, che resta fermo dopo C06 (o C08):
+
+1. notebook del progetto eseguito fino a C06: dati del sottoinsieme in `MyDrive/P09/data/`;
+2. `Avvio_progetto_Colab.ipynb` aperto in Colab (*File → Carica notebook*) ed eseguito C01–C06;
+3. unica cella modificata, C02 (la cella «da modificare» del notebook): `USE_DRIVE = True`,
+   `DRIVE_SUBDIR = "P09"`, quindi `PROJECT_DIR = /content/drive/MyDrive/P09`; manifest =
+   `data/manifest.csv` prodotto da C06, i cui percorsi (`data/images/…`, `data/masks/…`) sono relativi
+   a `PROJECT_DIR`; `CHECK_SHA256 = False`, valore predefinito. C03 (importazione di uno ZIP) resta
+   disattivata, perché i dati sono già su Drive;
+4. C04–C05 eseguono l'audit; C06 salva `audit.json` e `run_context.json` in `MyDrive/P09/outputs/`,
+   da cui sono stati copiati in `output/controlli/`;
+5. ritorno al notebook del progetto, da C07 in poi.
 
 **Esito**: `PRONTO_PER_LO_SVILUPPO`, nessun problema; 530 righe e 530 file presenti, 41 gruppi
 (siti), 300/80/150 immagini. Come dichiara il rapporto stesso, l'audit non valida etichette, classi,
 licenze né la scelta dei gruppi: lo split per sito è motivato nella data card.
 
-**Validità rispetto al codice attuale.** L'audit è stato eseguito con una versione precedente del
-repository. Il manifest che lo ha superato è identico byte per byte a `output/dati/manifest.csv`, e lo
-stesso vale per `split.json` e `stats.json` (controllo del 22 dicembre 2026): l'esito vale per i dati
-usati nei risultati. Il confronto SHA-256 dell'audit, che riguarderebbe i PNG ridimensionati, non è
-stato attivato. Le copie esatte sono controllate sulla colonna `sha256` del manifest, cioè sulle
-immagini originali (cella C06 del notebook del progetto, 0 duplicati).
+**Validità rispetto al codice attuale.** I dati controllati sono stati preparati con una versione
+precedente del repository. Un manifest generato con quella versione è identico byte per byte a
+`output/dati/manifest.csv`, e lo stesso vale per `split.json` e `stats.json` (controllo del 22 dicembre
+2026): la selezione delle immagini non è cambiata e l'esito vale per i dati usati nei risultati.
+Il confronto SHA-256 dell'audit, che riguarderebbe i PNG ridimensionati, non è stato attivato. Le copie esatte
+sono controllate sulla colonna `sha256` del manifest, cioè sulle immagini originali (cella C06 del notebook del progetto, 0 duplicati).
 
-**Per ripeterlo**: stessi passi 1–3 e 5 in un runtime Colab nuovo; in alternativa, con `data/` già
-preparata su Drive, `PROJECT_DIR` sulla cartella `MyDrive/P09` e `MANIFEST_PATH` su `data/manifest.csv`.
+**Per ripeterlo**: stessi passi 1–4. Il notebook di avvio cerca per impostazione predefinita
+`manifest.csv` alla radice di `PROJECT_DIR`: si può copiare lì `data/manifest.csv` (i percorsi restano
+validi) oppure impostare in C02 `MANIFEST_PATH = PROJECT_DIR / "data/manifest.csv"`.
 
 ## Dati, riferimenti e licenze
 
