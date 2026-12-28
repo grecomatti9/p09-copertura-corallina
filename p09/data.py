@@ -282,6 +282,39 @@ def split_summary(root="data"):
     return pd.DataFrame(righe).set_index("split")
 
 
+def dhash(path, size=8):
+    """Impronta percettiva dHash (L16 §16.3): immagine in grigio ridotta a (size+1) x size pixel,
+    un bit per ogni coppia di pixel vicini sulla stessa riga (1 se il sinistro è più chiaro).
+    Restituisce size*size valori booleani (64 bit con size = 8)."""
+    g = np.asarray(Image.open(path).convert("L").resize((size + 1, size), Image.BILINEAR), dtype=np.int16)
+    return (g[:, :-1] > g[:, 1:]).ravel()
+
+
+def quasi_duplicati(root="data", soglia=10):
+    """Screening dei quasi duplicati con dHash: per ogni coppia di split (e dentro ogni split)
+    distanza di Hamming minima fra le impronte e numero di coppie con distanza <= soglia.
+    Usa solo le immagini, mai le maschere. Restituisce (riassunto, elenco delle coppie sotto soglia)."""
+    man = pd.read_csv(os.path.join(root, "manifest.csv"))
+    ids = {sp: man.loc[man["split"] == sp, "sample_id"].tolist() for sp in ["train", "val", "test"]}
+    h = {sp: np.stack([dhash(os.path.join(root, "images", f"{i}.png")) for i in v]) for sp, v in ids.items()}
+    righe, coppie = [], []
+    for a, b in [("train", "val"), ("train", "test"), ("val", "test"),
+                 ("train", "train"), ("val", "val"), ("test", "test")]:
+        dist = (h[a][:, None, :] != h[b][None, :, :]).sum(-1)      # [n_a, n_b] bit diversi
+        if a == b:                                                # stessa coppia una volta sola
+            ia, ib = np.triu_indices(len(dist), k=1)
+        else:
+            ia, ib = np.indices(dist.shape).reshape(2, -1)
+        d = dist[ia, ib]
+        sotto = d <= soglia
+        righe.append({"split": f"{a}–{b}", "coppie confrontate": len(d), "distanza minima": int(d.min()),
+                      f"coppie con distanza ≤ {soglia}": int(sotto.sum())})
+        coppie += [{"split": f"{a}–{b}", "id_a": ids[a][x], "id_b": ids[b][y], "distanza": int(z)}
+                   for x, y, z in zip(ia[sotto], ib[sotto], d[sotto])]
+    elenco = pd.DataFrame(coppie, columns=["split", "id_a", "id_b", "distanza"])
+    return pd.DataFrame(righe).set_index("split"), elenco
+
+
 def coral_weight(root="data"):
     """Peso del corallo per 'wce', dalle frequenze del solo training:
     pixel di altro / pixel di corallo (la classe 'altro' ha peso 1)."""
