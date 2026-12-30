@@ -39,6 +39,12 @@ con gli stessi pesi è solo una riserva, usata se nel repository ne manca qualcu
 ricalcola tutte le metriche di validation e di test, le figure e le maschere. C06 riscarica i dati dalla
 revisione fissata del dataset.
 
+Con `RUN_TRAINING = True` le corse vengono riaddestrate e i valori differiscono leggermente da quelli
+documentati, per due motivi: il calcolo su GPU non è reso deterministico, e l'ordine dei batch è ripetibile
+solo a parità di corse già eseguite nella stessa sessione (il generatore del mescolamento riceve il seed una
+volta, alla creazione del DataLoader di training, che tutte le corse riusano). I risultati documentati si
+riproducono quindi dai pesi in `output/pesi/`, non da un nuovo addestramento.
+
 ## Struttura
 
 ```

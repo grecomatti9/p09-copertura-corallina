@@ -250,7 +250,9 @@ def make_loaders(cfg, root="data"):
     if size != cfg["img_size"]:
         raise ValueError(f"I dati in {root} sono a {size} px, la config chiede {cfg['img_size']}: "
                          f"cancellare {root}/split.json per prepararli di nuovo.")
-    g = torch.Generator().manual_seed(cfg["seed"])            # ordine dei batch ripetibile
+    # ordine dei batch ripetibile a parità di corse già eseguite nella sessione:
+    # il seed è dato una volta qui e il generatore avanza da una corsa all'altra
+    g = torch.Generator().manual_seed(cfg["seed"])
     bs = cfg["batch_size"]
     train = DataLoader(CoralDataset(root, "train", augment=True), bs, shuffle=True, generator=g,
                        num_workers=2)
