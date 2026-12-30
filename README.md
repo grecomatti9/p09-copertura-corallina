@@ -77,6 +77,9 @@ La cella C38 crea `results/consegna_P09.zip` con:
 
 Lo stesso contenuto, scompattato, è nella cartella `output/` del repository.
 
+SHA-256 del manifest (`sha256sum output/dati/manifest.csv`):
+`997d4cb29a26213e82ec0bab6d7be02105186a939bc2331a9eb25e5e1807d92c`.
+
 **Pesi** delle 5 corse (`*_best.pt` = checkpoint scelto sulla validation): in `output/pesi/`, copiati
 da soli in `checkpoints/` dalla cella C04; copia di riserva nella
 [cartella Google Drive](https://drive.google.com/drive/folders/1EKLcnLHhGx-gUb0xd76--9et7qnGEw1Y?usp=sharing).
@@ -130,6 +133,9 @@ precedente del repository. Un manifest generato con quella versione è identico 
 2026): la selezione delle immagini non è cambiata e l'esito vale per i dati usati nei risultati.
 Il confronto SHA-256 dell'audit, che riguarderebbe i PNG ridimensionati, non è stato attivato. Le copie esatte
 sono controllate sulla colonna `sha256` del manifest, cioè sulle immagini originali (cella C06 del notebook del progetto, 0 duplicati).
+I quasi duplicati sono cercati nella stessa cella con l'impronta percettiva dHash a 64 bit (`quasi_duplicati` in
+`p09/data.py`): distanza di Hamming minima e coppie entro 10 bit, fra split e dentro ogni split; le coppie sono in
+`results/quasi_duplicati.csv`.
 
 **Per ripeterlo**: stessi passi 1–4. Il notebook di avvio cerca per impostazione predefinita
 `manifest.csv` alla radice di `PROJECT_DIR`: si può copiare lì `data/manifest.csv` (i percorsi restano
