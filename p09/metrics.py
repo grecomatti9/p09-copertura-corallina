@@ -47,8 +47,8 @@ def evaluate_coverage(model, loader, threshold=0.5, temperature=1.0, soft=False,
     `transform` (facoltativo) si applica agli input normalizzati, per le degradazioni.
     Restituisce un DataFrame con colonne cop_gt, cop_pred (una riga per immagine)
     e la IoU del corallo. La tabella ha anche id, sito e i conteggi dei pixel
-    (px_validi, px_corallo_gt, px_corallo_pred), e negli attrs roi_vuote, f1 e la
-    matrice di confusione cm.
+    (px_validi, px_corallo_gt, px_corallo_pred; tp, fp, fn della predizione binaria,
+    per la IoU per sito), e negli attrs roi_vuote, f1 e la matrice di confusione cm.
 
     p = softmax(s / T) del corallo per pixel; predizione binaria = p >= threshold.
     soft=False: cop_pred = % di pixel validi predetti corallo.
@@ -78,10 +78,12 @@ def evaluate_coverage(model, loader, threshold=0.5, temperature=1.0, soft=False,
             else:
                 # pixel stimati corallo: contati sopra soglia, oppure somma delle probabilità
                 stimati = float(p[i][valid].sum()) if soft else int(pred_v.sum())
+                gt_pos, pred_pos = int((gt_v == CORAL).sum()), int(pred_v.sum())
+                tp = int(((gt_v == CORAL) & (pred_v == 1)).sum())   # sempre dalla predizione binaria
                 righe.append({"id": ids[k], "sito": sites[k],
                               "cop_gt": coverage(y[i]), "cop_pred": 100.0 * stimati / n,
-                              "px_validi": n, "px_corallo_gt": int((gt_v == CORAL).sum()),
-                              "px_corallo_pred": stimati})
+                              "px_validi": n, "px_corallo_gt": gt_pos, "px_corallo_pred": stimati,
+                              "tp": tp, "fp": pred_pos - tp, "fn": gt_pos - tp})
             k += 1
     tabella = pd.DataFrame(righe)
     tabella.attrs.update({"roi_vuote": vuote, "f1": f1_from_cm(cm), "cm": cm.tolist()})
@@ -108,8 +110,15 @@ def riassunto(tabella):
 
 
 def per_sito(tabella):
-    """riassunto() per ogni sito: una riga per sito (le ROI vuote restano nel totale)."""
-    righe = {sito: riassunto(g) for sito, g in tabella.groupby("sito", dropna=False)}
+    """riassunto() per ogni sito, più IoU e F1 del corallo del sito: TP, FP e FN sommati sulle
+    sue immagini, cioè la matrice di confusione accumulata ristretta al sito (come la IoU globale,
+    le immagini con più pixel contano di più). Una riga per sito."""
+    righe = {}
+    for sito, g in tabella.groupby("sito", dropna=False):
+        tp, fp, fn = int(g["tp"].sum()), int(g["fp"].sum()), int(g["fn"].sum())
+        righe[sito] = {"IoU corallo": tp / (tp + fp + fn) if (tp + fp + fn) else float("nan"),
+                       "F1 corallo": 2 * tp / (2 * tp + fp + fn) if (tp + fp + fn) else float("nan"),
+                       **riassunto(g)}
     return pd.DataFrame(righe).T.drop(columns="roi_vuote")
 
 

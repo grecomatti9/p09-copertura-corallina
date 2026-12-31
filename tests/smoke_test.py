@@ -77,6 +77,9 @@ def main():
         tab, iou = evaluate_coverage(m2, va)
         assert len(tab) == 8 and tab.attrs["roi_vuote"] == 0
         assert abs(iou - iou_engine) < 1e-9, "IoU diversa da quella di engine.evaluate"
+        tp, fp, fn = tab["tp"].sum(), tab["fp"].sum(), tab["fn"].sum()
+        assert (tab["tp"] + tab["fn"] == tab["px_corallo_gt"]).all()
+        assert abs(tp / (tp + fp + fn) - iou) < 1e-9, "TP/FP/FN per immagine non sommano alla IoU globale"
         tau, T = best_threshold(m2, va, grid=np.array([0.3, 0.5, 0.7])), fit_temperature(m2, va)
         soft, _ = evaluate_coverage(m2, va, soft=True, temperature=T)
         assert tau in (0.3, 0.5, 0.7) and T > 0 and soft["cop_pred"].between(0, 100).all()
@@ -125,10 +128,12 @@ def main():
     assert abs(f1_from_cm([[4, 2], [1, 3]]) - 6 / 9) < 1e-9  # TN 4, FP 2, FN 1, TP 3
     # foto A: 100 px validi, 50 corallo (stimati 60); foto B: 900 px, 90 corallo (stimati 90)
     tab = pd.DataFrame({"sito": ["a", "b"], "cop_gt": [50.0, 10.0], "cop_pred": [60.0, 10.0],
-                        "px_validi": [100, 900], "px_corallo_gt": [50, 90], "px_corallo_pred": [60, 90]})
+                        "px_validi": [100, 900], "px_corallo_gt": [50, 90], "px_corallo_pred": [60, 90],
+                        "tp": [45, 80], "fp": [15, 10], "fn": [5, 10]})
     r = riassunto(tab)
     assert (r["MAE [pp]"], r["bias [pp]"], r["media % GT"], r["globale % GT"]) == (5, 5, 30, 14)
     assert abs(r["globale % stimata"] - 15) < 1e-9 and len(per_sito(tab)) == 2
+    assert abs(per_sito(tab).loc["a", "IoU corallo"] - 45 / 65) < 1e-9   # TP / (TP + FP + FN)
     # Split: quote uguali e nessun sito in due split
     assert _quote_uguali({"a": 2, "b": 10, "c": 10}, 12) == {"a": 2, "b": 5, "c": 5}
     meta = [{"stem": f"{s}_{i:03d}", "site": s, "official_split": sp}
