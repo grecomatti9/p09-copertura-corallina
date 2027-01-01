@@ -1,0 +1,10 @@
+,valore
+immagini a revisione (20%),29
+MAE a revisione [pp],18.14818942554796
+MAE tenute [pp],14.826601908638827
+errori maggiori trovati,8
+errori maggiori attesi a caso,5.6824324324324325
+caso sicuro e sbagliato: id,site34_000022_007507
+caso: copertura annotata [%],47.61060148361648
+caso: copertura stimata [%],98.76026568374766
+caso: incertezza,0.40355023741722107

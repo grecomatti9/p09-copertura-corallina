@@ -1,0 +1,18 @@
+,valore
+corretto→corretto,32.0
+corretto→errato,14.0
+errato→corretto,19.0
+errato→errato,83.0
+regressioni,14.0
+recuperi,19.0
+entro 5 pp,78.0
+guadagno medio di MAE [pp],2.281023685060281
+"differenza media, migliorate di oltre 5 pp",-15.76302140327875
+"differenza media, peggiorate di oltre 5 pp",10.647288829082886
+guadagno medio senza le 10 più migliorate [pp],0.24400507647306763
+"immagini, copertura annotata < 5%",45.0
+"MAE baseline, copertura annotata < 5%",16.97147038301313
+"MAE finale, copertura annotata < 5%",11.809307894022135
+"immagini, copertura annotata ≥ 30%",52.0
+"MAE baseline, copertura annotata ≥ 30%",20.410121283454206
+"MAE finale, copertura annotata ≥ 30%",19.39103026259983

@@ -1,0 +1,4 @@
+split,siti,immagini,ROI vuote,pixel validi,% corallo (pixel),% corallo (media immagini)
+train,33,300,10.0,22403281.0,37.704620140237495,37.20144116306857
+val,3,80,0.0,5705716.0,46.05660358840153,45.609080990168536
+test,5,150,,,,

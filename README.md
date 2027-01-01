@@ -76,12 +76,14 @@ La cella C38 crea `results/consegna_P09.zip` con:
 |---|---|
 | `dati/` | `manifest.csv` (id, file, sito, split, sorgente, licenza, SHA-256), `split.json`, `stats.json` |
 | `corse/` | configurazione e log per epoca di ogni addestramento |
-| `metriche/` | CSV di validation, test, per sito, per immagine, robustezza, stati del corallo, confronto con la baseline, incertezza; versioni dell'ambiente |
-| `figure/` | controllo di 30 overlay, dodici overlay di test, stati del corallo, confronto con la baseline, curva rischio-copertura |
+| `metriche/` | CSV di split e frequenza del corallo, quasi duplicati (riepilogo e coppie), scelta del peso e di λ, soglia e temperatura, MAE di validation per stima, validation, test, per sito (IoU, F1, MAE, bias) e variabilità fra siti, per immagine, robustezza, stati del corallo, riconoscimento complessivo, confronto con la baseline (con dettagli), incertezza e revisione; versioni dell'ambiente |
+| `figure/` | esempi annotati, controllo di 30 overlay, coppia di quasi duplicati, curve della baseline (IoU e loss), predizioni della baseline, curve di validation, copertura stimata contro annotata per immagine e per sito, dodici overlay di test, stati del corallo, confronto con la baseline, curva rischio-copertura |
 | `maschere_test/` | una maschera binaria PNG per immagine di test (255 = corallo, 0 = altro) e `info.json` |
 | `controlli/` | `audit.json` e `run_context.json` del notebook di avvio del corso (vedi «Audit dei dati») |
 
-Lo stesso contenuto, scompattato, è nella cartella `output/` del repository.
+Lo stesso contenuto, scompattato, è nella cartella `output/` del repository. Nel notebook ogni valore
+citato rimanda con un numero in apice alla sua fonte: la cella che lo produce, il file di questa cartella
+o il calcolo da altri valori.
 
 SHA-256 del manifest (`sha256sum output/dati/manifest.csv`):
 `997d4cb29a26213e82ec0bab6d7be02105186a939bc2331a9eb25e5e1807d92c`.
